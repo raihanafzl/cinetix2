@@ -16,6 +16,9 @@
                         {{ __('Beranda') }}
                     </x-nav-link>
                     @auth
+                        <x-nav-link :href="route('bookings.index')" :active="request()->routeIs('bookings.*', 'tickets.*')">
+                            {{ __('Riwayat') }}
+                        </x-nav-link>
                         @if (Auth::user()->isAdmin())
                             <x-nav-link :href="route('admin.dashboard')" :active="request()->routeIs('admin.*')">
                                 {{ __('Admin') }}
@@ -85,6 +88,9 @@
                 {{ __('Beranda') }}
             </x-responsive-nav-link>
             @auth
+                <x-responsive-nav-link :href="route('bookings.index')" :active="request()->routeIs('bookings.*', 'tickets.*')">
+                    {{ __('Riwayat') }}
+                </x-responsive-nav-link>
                 @if (Auth::user()->isAdmin())
                     <x-responsive-nav-link :href="route('admin.dashboard')" :active="request()->routeIs('admin.*')">
                         {{ __('Admin') }}

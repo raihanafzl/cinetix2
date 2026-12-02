@@ -26,6 +26,7 @@ Route::middleware('auth')->group(function () {
     Route::post('/jadwal/{showtime}/kursi', [SeatSelectionController::class, 'store'])->name('seats.store');
     Route::get('/checkout/{booking}', [CheckoutController::class, 'show'])->name('checkout.show');
     Route::post('/checkout/{booking}/bayar', [PaymentController::class, 'token'])->name('payments.token');
+    Route::get('/riwayat', [BookingController::class, 'index'])->name('bookings.index');
     Route::get('/pesanan/{booking}', [BookingController::class, 'show'])->name('bookings.show');
     Route::get('/tiket/{booking}', [TicketController::class, 'show'])->name('tickets.show');
 });
