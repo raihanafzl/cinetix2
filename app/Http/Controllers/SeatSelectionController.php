@@ -33,7 +33,7 @@ class SeatSelectionController extends Controller
         $booking = $this->bookings->hold($request->user(), $showtime, $request->seatIds());
 
         return redirect()
-            ->route('bookings.show', $booking)
+            ->route('checkout.show', $booking)
             ->with('success', 'Kursi berhasil ditahan selama '.BookingService::HOLD_MINUTES.' menit. Selesaikan pembayaran sebelum waktu habis.');
     }
 }

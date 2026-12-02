@@ -143,6 +143,28 @@ class BookingService
     }
 
     /**
+     * Jika booking pending sudah lewat expires_at, langsung tandai expired
+     * dan bebaskan kursinya (tanpa menunggu scheduler).
+     */
+    public function ensureFresh(Booking $booking): Booking
+    {
+        if ($booking->status !== BookingStatus::Pending || $booking->expires_at?->isFuture()) {
+            return $booking;
+        }
+
+        DB::transaction(function () use ($booking) {
+            $locked = Booking::lockForUpdate()->find($booking->id);
+
+            if ($locked && $locked->status === BookingStatus::Pending && ! $locked->expires_at?->isFuture()) {
+                $locked->bookingSeats()->delete();
+                $locked->update(['status' => BookingStatus::Expired]);
+            }
+        });
+
+        return $booking->refresh();
+    }
+
+    /**
      * ID kursi yang terisi: milik booking paid, atau pending yang belum kedaluwarsa.
      *
      * @return array<int, int>
