@@ -42,6 +42,8 @@ class CheckoutController extends Controller
             'seatCodes' => $booking->bookingSeats->map(fn ($bs) => $bs->seat->code)->sort(SORT_NATURAL)->values(),
             'pricePerSeat' => (int) ($booking->bookingSeats->first()?->price ?? 0),
             'secondsLeft' => max(0, (int) now()->diffInSeconds($booking->expires_at, false)),
+            'snapJsUrl' => config('services.midtrans.snap_js_url'),
+            'clientKey' => config('services.midtrans.client_key'),
         ]);
     }
 }

@@ -67,7 +67,19 @@
                             (<span class="font-mono font-semibold" x-text="label">{{ sprintf('%02d:%02d', intdiv($secondsLeft, 60), $secondsLeft % 60) }}</span> lagi).
                         </p>
                         <p class="mt-1" x-show="left === 0" x-cloak>Waktu habis. Kursi akan dilepas dan pemesanan menjadi kedaluwarsa.</p>
-                        <a href="{{ route('checkout.show', $booking) }}" class="mt-2 inline-block font-semibold text-indigo-700 hover:underline">Lanjut ke checkout &rarr;</a>
+                        @if ($booking->payment?->snap_token)
+                            <p class="mt-2">Menunggu konfirmasi pembayaran dari Midtrans. Status akan diperbarui otomatis; muat ulang halaman ini beberapa saat lagi.</p>
+                        @endif
+                        <a href="{{ route('checkout.show', $booking) }}" class="mt-2 inline-block font-semibold text-indigo-700 hover:underline">
+                            {{ $booking->payment?->snap_token ? 'Kembali ke checkout' : 'Lanjut ke checkout' }} &rarr;
+                        </a>
+                    </div>
+                @elseif ($booking->status === BookingStatus::Paid)
+                    <div class="rounded-md bg-green-50 border border-green-200 p-4 text-sm text-green-900">
+                        Pembayaran berhasil{{ $booking->paid_at ? ' pada '.$booking->paid_at->translatedFormat('j F Y H:i') : '' }}
+                        @if ($booking->payment?->method)
+                            via {{ str_replace('_', ' ', $booking->payment->method) }}
+                        @endif.
                     </div>
                 @elseif ($booking->status === BookingStatus::Pending || $booking->status === BookingStatus::Expired)
                     <div class="rounded-md bg-gray-50 border border-gray-200 p-4 text-sm text-gray-700">
