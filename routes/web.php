@@ -8,6 +8,7 @@ use App\Http\Controllers\MidtransNotificationController;
 use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\SeatSelectionController;
+use App\Http\Controllers\TicketController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [CatalogController::class, 'index'])->name('home');
@@ -26,6 +27,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/checkout/{booking}', [CheckoutController::class, 'show'])->name('checkout.show');
     Route::post('/checkout/{booking}/bayar', [PaymentController::class, 'token'])->name('payments.token');
     Route::get('/pesanan/{booking}', [BookingController::class, 'show'])->name('bookings.show');
+    Route::get('/tiket/{booking}', [TicketController::class, 'show'])->name('tickets.show');
 });
 
 Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(function () {
@@ -34,6 +36,8 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
     Route::resource('cinemas', Admin\CinemaController::class)->except('show');
     Route::resource('studios', Admin\StudioController::class)->except('show');
     Route::resource('showtimes', Admin\ShowtimeController::class)->except('show');
+    Route::get('tiket', [Admin\TicketValidationController::class, 'index'])->name('tickets.index');
+    Route::post('tiket/{booking}/check-in', [Admin\TicketValidationController::class, 'checkIn'])->name('tickets.checkin');
 });
 
 require __DIR__.'/auth.php';

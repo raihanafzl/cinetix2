@@ -11,7 +11,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
-#[Fillable(['user_id', 'showtime_id', 'booking_code', 'total_price', 'status', 'expires_at', 'paid_at'])]
+#[Fillable(['user_id', 'showtime_id', 'booking_code', 'total_price', 'status', 'expires_at', 'paid_at', 'checked_in_at'])]
 class Booking extends Model
 {
     /** @use HasFactory<BookingFactory> */
@@ -24,6 +24,7 @@ class Booking extends Model
             'total_price' => 'integer',
             'expires_at' => 'datetime',
             'paid_at' => 'datetime',
+            'checked_in_at' => 'datetime',
         ];
     }
 
