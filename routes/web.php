@@ -1,10 +1,12 @@
 <?php
 
 use App\Http\Controllers\Admin;
+use App\Http\Controllers\CatalogController;
 use App\Http\Controllers\ProfileController;
 use Illuminate\Support\Facades\Route;
 
-Route::view('/', 'home')->name('home');
+Route::get('/', [CatalogController::class, 'index'])->name('home');
+Route::get('/film/{film}', [CatalogController::class, 'show'])->name('films.show');
 
 Route::middleware('auth')->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
