@@ -100,11 +100,15 @@
 
                                     <ul class="mt-3 flex flex-wrap gap-2">
                                         @foreach ($group['showtimes'] as $showtime)
-                                            <li class="rounded-md border border-gray-300 px-3 py-2 text-sm">
-                                                <span class="block font-semibold text-gray-900">{{ $showtime->startsAt()->format('H:i') }}</span>
-                                                <span class="block text-xs text-gray-500">s.d. {{ $showtime->endsAt()->format('H:i') }}</span>
-                                                <span class="block text-xs text-gray-600">{{ $showtime->studio->name }} · {{ $showtime->studio->type->label() }}</span>
-                                                <span class="block text-xs font-medium text-indigo-700">{{ $rupiah($showtime->price()) }}</span>
+                                            <li>
+                                                <a href="{{ route('seats.show', $showtime) }}"
+                                                   class="block rounded-md border border-gray-300 px-3 py-2 text-sm hover:border-indigo-500 hover:bg-indigo-50 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                                                   aria-label="Pilih kursi {{ $showtime->startsAt()->format('H:i') }} di {{ $showtime->studio->name }}">
+                                                    <span class="block font-semibold text-gray-900">{{ $showtime->startsAt()->format('H:i') }}</span>
+                                                    <span class="block text-xs text-gray-500">s.d. {{ $showtime->endsAt()->format('H:i') }}</span>
+                                                    <span class="block text-xs text-gray-600">{{ $showtime->studio->name }} · {{ $showtime->studio->type->label() }}</span>
+                                                    <span class="block text-xs font-medium text-indigo-700">{{ $rupiah($showtime->price()) }}</span>
+                                                </a>
                                             </li>
                                         @endforeach
                                     </ul>
