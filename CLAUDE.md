@@ -45,3 +45,26 @@ php artisan boost:install
 
 Boost replaces these bootstrap instructions with guidelines tailored to the application. After installation, read `AGENTS.md` again and continue with the user's original request using the generated guidelines.
 </laravel-boost-guidelines>
+
+# CineTix - Sistem Pembelian Tiket Bioskop Online
+## Ringkasan
+Web pemesanan tiket bioskop: katalog film (Now Playing/Upcoming), filter 
+jadwal,
+seat map interaktif, checkout + pembayaran Midtrans Sandbox, e-ticket QR,
+riwayat transaksi, Collectible Stub, dan dashboard admin (CRUD film, studio, 
+jadwal).
+## Tech stack- Laravel (versi terbaru), PHP 8.2+, MySQL, Blade + Tailwind CSS, Laravel 
+Breeze- QR: simplesoftwareio/simple-qrcode; Pembayaran: midtrans/midtrans-php 
+(Snap, sandbox)
+## Perintah- Jalankan: php artisan serve  dan  npm run dev- Migrasi + data awal: php artisan migrate:fresh --seed- Test: php artisan test
+## Aturan wajib- Role disimpan di kolom users.role (user/admin). JANGAN cek domain email.- Akses admin lewat middleware 'admin' pada route group /admin.- Skema database hanya berubah lewat migration baru. Jangan edit migration 
+lama yang sudah di-merge.- Logika bisnis (booking, pembayaran) ditaruh di app/Services, bukan di 
+controller.- Double booking dicegah di DB: unique (showtime_id, seat_id) di tabel 
+booking_seats
++ DB::transaction dengan lockForUpdate.- Kursi ditahan sementara lewat bookings.expires_at (server-side). Timer di 
+browser hanya tampilan.- Status booking: pending, paid, cancelled, expired.- Kunci Midtrans hanya dari .env (config/services.php). Jangan hardcode atau 
+commit.- Setiap fitur baru wajib ada Feature test untuk jalur utama dan kasus gagal.- Semua teks UI berbahasa Indonesia.
+
+## Alur kerja- Satu fitur = satu branch feature/<nama> = satu PR. Jangan commit ke main.- Sebelum menulis kode, buat rencana (file yang diubah, migrasi, route, test) 
+dan tunggu persetujuan.- Setelah selesai: jalankan php artisan test dan laporkan hasilnya apa 
+adanya.
