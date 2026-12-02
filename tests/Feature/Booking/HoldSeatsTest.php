@@ -19,7 +19,7 @@ class HoldSeatsTest extends BookingTestCase
         $response = $this->book($user, $this->seatIds('A1', 'A2', 'B4'));
 
         $booking = Booking::sole();
-        $response->assertRedirect(route('bookings.show', $booking))->assertSessionHas('success');
+        $response->assertRedirect(route('checkout.show', $booking))->assertSessionHas('success');
 
         $this->assertTrue($booking->user->is($user));
         $this->assertSame(BookingStatus::Pending, $booking->status);
