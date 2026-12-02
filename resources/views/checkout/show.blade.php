@@ -89,12 +89,55 @@
                 </dl>
             </section>
 
-            <section class="bg-white rounded-lg shadow-sm p-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                <p class="text-sm text-gray-600">Pembayaran online (Midtrans) akan segera tersedia.</p>
-                <x-primary-button type="button" disabled class="justify-center opacity-50 cursor-not-allowed">
-                    Bayar Sekarang
-                </x-primary-button>
+            <section class="bg-white rounded-lg shadow-sm p-6 space-y-3"
+                     x-data="{
+                        loading: false,
+                        error: '',
+                        async pay() {
+                            this.error = '';
+                            if (typeof window.snap === 'undefined') {
+                                this.error = 'Layanan pembayaran belum termuat. Periksa koneksi lalu muat ulang halaman.';
+                                return;
+                            }
+                            this.loading = true;
+                            try {
+                                const res = await fetch(@js(route('payments.token', $booking)), {
+                                    method: 'POST',
+                                    headers: {
+                                        'Accept': 'application/json',
+                                        'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]').content,
+                                    },
+                                });
+                                const data = await res.json();
+                                if (! res.ok) {
+                                    this.error = data.message || 'Gagal memulai pembayaran.';
+                                    return;
+                                }
+                                window.snap.pay(data.token, {
+                                    onSuccess: () => window.location.href = data.redirect,
+                                    onPending: () => window.location.href = data.redirect,
+                                    onError: () => this.error = 'Pembayaran gagal. Silakan coba lagi.',
+                                    onClose: () => {},
+                                });
+                            } catch (e) {
+                                this.error = 'Gagal menghubungi server. Silakan coba lagi.';
+                            } finally {
+                                this.loading = false;
+                            }
+                        },
+                     }">
+                <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                    <p class="text-sm text-gray-600">Pembayaran diproses aman oleh Midtrans (mode sandbox).</p>
+                    <x-primary-button type="button" id="tombol-bayar" class="justify-center disabled:opacity-50"
+                                      x-on:click="pay()" x-bind:disabled="loading">
+                        <span x-show="! loading">Bayar Sekarang</span>
+                        <span x-show="loading" x-cloak>Memproses…</span>
+                    </x-primary-button>
+                </div>
+                <p x-show="error" x-text="error" x-cloak class="text-sm text-red-600" role="alert"></p>
             </section>
+
+            <script src="{{ $snapJsUrl }}" data-client-key="{{ $clientKey }}"></script>
         </div>
     </div>
 </x-app-layout>
