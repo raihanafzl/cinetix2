@@ -33,5 +33,13 @@
     "This is a secure area of the application. Please confirm your password before continuing.": "Ini adalah area aman. Silakan konfirmasi kata sandi Anda sebelum melanjutkan.",
     "Update Password": "Ubah Kata Sandi",
     "Update your account's profile information and email address.": "Ubah nama, alamat email, dan nomor HP akun Anda.",
-    "Your email address is unverified.": "Alamat email Anda belum diverifikasi."
+    "Your email address is unverified.": "Alamat email Anda belum diverifikasi.",
+    "Pagination Navigation": "Navigasi Halaman",
+    "Showing": "Menampilkan",
+    "to": "sampai",
+    "of": "dari",
+    "results": "hasil",
+    "Go to page :page": "Ke halaman :page",
+    "&laquo; Previous": "&laquo; Sebelumnya",
+    "Next &raquo;": "Berikutnya &raquo;"
 }

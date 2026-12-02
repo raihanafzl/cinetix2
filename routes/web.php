@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin;
 use App\Http\Controllers\ProfileController;
 use Illuminate\Support\Facades\Route;
 
@@ -12,7 +13,11 @@ Route::middleware('auth')->group(function () {
 });
 
 Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(function () {
-    Route::view('/', 'admin.dashboard')->name('dashboard');
+    Route::get('/', Admin\DashboardController::class)->name('dashboard');
+    Route::resource('films', Admin\FilmController::class)->except('show');
+    Route::resource('cinemas', Admin\CinemaController::class)->except('show');
+    Route::resource('studios', Admin\StudioController::class)->except('show');
+    Route::resource('showtimes', Admin\ShowtimeController::class)->except('show');
 });
 
 require __DIR__.'/auth.php';
