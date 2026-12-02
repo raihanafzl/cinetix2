@@ -30,6 +30,7 @@ class ProfileTest extends TestCase
             ->patch('/profile', [
                 'name' => 'Test User',
                 'email' => 'test@example.com',
+                'phone' => '0898765432',
             ]);
 
         $response
@@ -40,7 +41,64 @@ class ProfileTest extends TestCase
 
         $this->assertSame('Test User', $user->name);
         $this->assertSame('test@example.com', $user->email);
+        $this->assertSame('0898765432', $user->phone);
         $this->assertNull($user->email_verified_at);
+    }
+
+    public function test_halaman_profil_menampilkan_nomor_hp(): void
+    {
+        $user = User::factory()->create(['phone' => '081311112222']);
+
+        $this->actingAs($user)
+            ->get('/profile')
+            ->assertOk()
+            ->assertSee('No. HP')
+            ->assertSee('081311112222');
+    }
+
+    public function test_ubah_profil_gagal_jika_nomor_hp_tidak_valid(): void
+    {
+        $user = User::factory()->create(['phone' => '081311112222']);
+
+        $this->actingAs($user)
+            ->from('/profile')
+            ->patch('/profile', [
+                'name' => $user->name,
+                'email' => $user->email,
+                'phone' => '12345',
+            ])
+            ->assertSessionHasErrors('phone')
+            ->assertRedirect('/profile');
+
+        $this->assertSame('081311112222', $user->fresh()->phone);
+    }
+
+    public function test_ubah_profil_gagal_tanpa_nomor_hp(): void
+    {
+        $user = User::factory()->create();
+
+        $this->actingAs($user)
+            ->patch('/profile', [
+                'name' => $user->name,
+                'email' => $user->email,
+            ])
+            ->assertSessionHasErrors('phone');
+    }
+
+    public function test_role_tidak_berubah_lewat_form_profil(): void
+    {
+        $user = User::factory()->create();
+
+        $this->actingAs($user)
+            ->patch('/profile', [
+                'name' => $user->name,
+                'email' => $user->email,
+                'phone' => $user->phone,
+                'role' => 'admin',
+            ])
+            ->assertSessionHasNoErrors();
+
+        $this->assertFalse($user->fresh()->isAdmin());
     }
 
     public function test_email_verification_status_is_unchanged_when_the_email_address_is_unchanged(): void
@@ -52,6 +110,7 @@ class ProfileTest extends TestCase
             ->patch('/profile', [
                 'name' => 'Test User',
                 'email' => $user->email,
+                'phone' => $user->phone,
             ]);
 
         $response
