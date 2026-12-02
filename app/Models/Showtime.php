@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Carbon\CarbonImmutable;
 use Database\Factories\ShowtimeFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -22,6 +23,17 @@ class Showtime extends Model
             'price_weekday' => 'integer',
             'price_weekend' => 'integer',
         ];
+    }
+
+    public function startsAt(): CarbonImmutable
+    {
+        return CarbonImmutable::parse($this->show_date->toDateString().' '.$this->start_time);
+    }
+
+    /** Jam selesai film (tanpa jeda bersih-bersih). Butuh relasi film. */
+    public function endsAt(): CarbonImmutable
+    {
+        return $this->startsAt()->addMinutes($this->film->duration_min);
     }
 
     public function film(): BelongsTo

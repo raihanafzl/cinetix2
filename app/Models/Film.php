@@ -3,7 +3,9 @@
 namespace App\Models;
 
 use App\Enums\FilmStatus;
+use App\Services\FilmService;
 use Database\Factories\FilmFactory;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -22,6 +24,12 @@ class Film extends Model
             'duration_min' => 'integer',
             'status' => FilmStatus::class,
         ];
+    }
+
+    /** URL poster di disk public, atau null bila belum ada. */
+    public function getPosterUrlAttribute(): ?string
+    {
+        return $this->poster ? Storage::disk(FilmService::POSTER_DISK)->url($this->poster) : null;
     }
 
     public function showtimes(): HasMany
