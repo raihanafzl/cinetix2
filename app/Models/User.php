@@ -44,4 +44,12 @@ class User extends Authenticatable
     {
         return $this->role === UserRole::Admin;
     }
+
+    /** Tujuan setelah login: admin ke /admin, user biasa ke beranda. */
+    public function homeRoute(): string
+    {
+        return $this->isAdmin()
+            ? route('admin.dashboard', absolute: false)
+            : route('home', absolute: false);
+    }
 }
