@@ -80,6 +80,10 @@
                         @if ($booking->payment?->method)
                             via {{ str_replace('_', ' ', $booking->payment->method) }}
                         @endif.
+                        <a href="{{ route('tickets.show', $booking) }}"
+                           class="mt-3 inline-flex items-center rounded-md bg-green-700 px-4 py-2 font-semibold text-white hover:bg-green-800">
+                            Lihat E-Ticket
+                        </a>
                     </div>
                 @elseif ($booking->status === BookingStatus::Pending || $booking->status === BookingStatus::Expired)
                     <div class="rounded-md bg-gray-50 border border-gray-200 p-4 text-sm text-gray-700">
