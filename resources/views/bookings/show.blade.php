@@ -67,7 +67,7 @@
                             (<span class="font-mono font-semibold" x-text="label">{{ sprintf('%02d:%02d', intdiv($secondsLeft, 60), $secondsLeft % 60) }}</span> lagi).
                         </p>
                         <p class="mt-1" x-show="left === 0" x-cloak>Waktu habis. Kursi akan dilepas dan pemesanan menjadi kedaluwarsa.</p>
-                        <p class="mt-2 text-amber-800">Pembayaran online akan segera tersedia.</p>
+                        <a href="{{ route('checkout.show', $booking) }}" class="mt-2 inline-block font-semibold text-indigo-700 hover:underline">Lanjut ke checkout &rarr;</a>
                     </div>
                 @elseif ($booking->status === BookingStatus::Pending || $booking->status === BookingStatus::Expired)
                     <div class="rounded-md bg-gray-50 border border-gray-200 p-4 text-sm text-gray-700">

@@ -22,7 +22,7 @@ class ConcurrentBookingTest extends BookingTestCase
         $second = $this->book($budi, $seat);
 
         $booking = Booking::sole();
-        $first->assertRedirect(route('bookings.show', $booking));
+        $first->assertRedirect(route('checkout.show', $booking));
         $this->assertTrue($booking->user->is($alice));
         $this->assertSame(BookingStatus::Pending, $booking->status);
 
