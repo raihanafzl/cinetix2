@@ -12,7 +12,7 @@ class BookingController extends Controller
     {
         abort_unless($booking->user_id === $request->user()->id, 403, 'Pemesanan ini bukan milik Anda.');
 
-        $booking->load(['showtime.film', 'showtime.studio.cinema', 'bookingSeats.seat']);
+        $booking->load(['showtime.film', 'showtime.studio.cinema', 'bookingSeats.seat', 'payment']);
 
         return view('bookings.show', [
             'booking' => $booking,
