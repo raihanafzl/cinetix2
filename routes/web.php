@@ -37,6 +37,7 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
     Route::resource('cinemas', Admin\CinemaController::class)->except('show');
     Route::resource('studios', Admin\StudioController::class)->except('show');
     Route::resource('showtimes', Admin\ShowtimeController::class)->except('show');
+    Route::get('transaksi', [Admin\TransactionController::class, 'index'])->name('transactions.index');
     Route::get('tiket', [Admin\TicketValidationController::class, 'index'])->name('tickets.index');
     Route::post('tiket/{booking}/check-in', [Admin\TicketValidationController::class, 'checkIn'])->name('tickets.checkin');
 });
