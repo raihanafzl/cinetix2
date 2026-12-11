@@ -96,6 +96,10 @@
                         error: '',
                         async pay() {
                             this.error = '';
+                            if (! this.channel) {
+                                this.error = 'Pilih metode pembayaran terlebih dahulu.';
+                                return;
+                            }
                             if (typeof window.snap === 'undefined') {
                                 this.error = 'Layanan pembayaran belum termuat. Periksa koneksi lalu muat ulang halaman.';
                                 return;
@@ -106,8 +110,10 @@
                                     method: 'POST',
                                     headers: {
                                         'Accept': 'application/json',
+                                        'Content-Type': 'application/json',
                                         'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]').content,
                                     },
+                                    body: JSON.stringify({ channel: this.channel }),
                                 });
                                 const data = await res.json();
                                 if (! res.ok) {
@@ -147,7 +153,7 @@
                 <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                     <p class="text-sm text-gray-600">Pembayaran diproses aman oleh Midtrans (mode sandbox).</p>
                     <x-primary-button type="button" id="tombol-bayar" class="justify-center disabled:opacity-50"
-                                      x-on:click="pay()" x-bind:disabled="loading">
+                                      x-on:click="pay()" x-bind:disabled="loading || ! channel">
                         <span x-show="! loading">Bayar Sekarang</span>
                         <span x-show="loading" x-cloak>Memproses…</span>
                     </x-primary-button>
