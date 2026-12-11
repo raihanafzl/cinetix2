@@ -89,8 +89,9 @@
                 </dl>
             </section>
 
-            <section class="bg-white rounded-lg shadow-sm p-6 space-y-3"
+            <section class="bg-white rounded-lg shadow-sm p-6 space-y-4"
                      x-data="{
+                        channel: @js($booking->payment?->channel?->value),
                         loading: false,
                         error: '',
                         async pay() {
@@ -126,6 +127,23 @@
                             }
                         },
                      }">
+                <fieldset>
+                    <legend class="text-lg font-semibold text-gray-900">Metode Pembayaran</legend>
+                    <div class="mt-3 grid gap-3 sm:grid-cols-2" data-payment-channels>
+                        @foreach (\App\Enums\PaymentChannel::cases() as $option)
+                            <label class="flex cursor-pointer items-start gap-3 rounded-lg border p-4 transition"
+                                   :class="channel === @js($option->value) ? 'border-indigo-600 bg-indigo-50 ring-1 ring-indigo-600' : 'border-gray-200 hover:border-gray-300'">
+                                <input type="radio" name="channel" value="{{ $option->value }}" x-model="channel"
+                                       class="mt-1 border-gray-300 text-indigo-600 focus:ring-indigo-500">
+                                <span>
+                                    <span class="block font-semibold text-gray-900">{{ $option->label() }}</span>
+                                    <span class="block text-sm text-gray-600">{{ $option->description() }}</span>
+                                </span>
+                            </label>
+                        @endforeach
+                    </div>
+                </fieldset>
+
                 <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                     <p class="text-sm text-gray-600">Pembayaran diproses aman oleh Midtrans (mode sandbox).</p>
                     <x-primary-button type="button" id="tombol-bayar" class="justify-center disabled:opacity-50"
