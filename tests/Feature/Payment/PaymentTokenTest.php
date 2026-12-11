@@ -16,7 +16,7 @@ class PaymentTokenTest extends PaymentTestCase
         Carbon::setTestNow('2026-12-04 10:02:30'); // sisa hold 7 menit 30 detik
 
         $this->actingAs($booking->user)
-            ->postJson(route('payments.token', $booking))
+            ->postJson(route('payments.token', $booking), ['channel' => 'ewallet'])
             ->assertOk()
             ->assertJson([
                 'token' => 'snap-token-1',
@@ -42,8 +42,8 @@ class PaymentTokenTest extends PaymentTestCase
     {
         $booking = $this->heldBooking();
 
-        $this->actingAs($booking->user)->postJson(route('payments.token', $booking))->assertJson(['token' => 'snap-token-1']);
-        $this->actingAs($booking->user)->postJson(route('payments.token', $booking))->assertJson(['token' => 'snap-token-1']);
+        $this->actingAs($booking->user)->postJson(route('payments.token', $booking), ['channel' => 'ewallet'])->assertJson(['token' => 'snap-token-1']);
+        $this->actingAs($booking->user)->postJson(route('payments.token', $booking), ['channel' => 'ewallet'])->assertJson(['token' => 'snap-token-1']);
 
         $this->assertCount(1, $this->gateway->calls);
         $this->assertSame(1, Payment::count());
@@ -54,7 +54,7 @@ class PaymentTokenTest extends PaymentTestCase
         $booking = $this->heldBooking();
 
         $this->actingAs(User::factory()->create())
-            ->postJson(route('payments.token', $booking))
+            ->postJson(route('payments.token', $booking), ['channel' => 'ewallet'])
             ->assertForbidden();
 
         $this->assertCount(0, $this->gateway->calls);
@@ -65,7 +65,7 @@ class PaymentTokenTest extends PaymentTestCase
         $booking = $this->heldBooking();
         auth()->logout();
 
-        $this->postJson(route('payments.token', $booking))->assertUnauthorized();
+        $this->postJson(route('payments.token', $booking), ['channel' => 'ewallet'])->assertUnauthorized();
     }
 
     public function test_booking_yang_lewat_waktu_tidak_bisa_dibayar(): void
@@ -75,7 +75,7 @@ class PaymentTokenTest extends PaymentTestCase
         Carbon::setTestNow('2026-12-04 10:10:00');
 
         $this->actingAs($booking->user)
-            ->postJson(route('payments.token', $booking))
+            ->postJson(route('payments.token', $booking), ['channel' => 'ewallet'])
             ->assertUnprocessable()
             ->assertJson(['message' => 'Batas waktu pembayaran sudah lewat. Silakan pesan ulang.']);
 
@@ -89,7 +89,7 @@ class PaymentTokenTest extends PaymentTestCase
         $booking = $this->existingBooking(BookingStatus::Paid, ['C1'], now()->subMinute());
 
         $this->actingAs($booking->user)
-            ->postJson(route('payments.token', $booking))
+            ->postJson(route('payments.token', $booking), ['channel' => 'ewallet'])
             ->assertUnprocessable()
             ->assertJson(['message' => 'Pemesanan ini sudah dibayar.']);
     }
@@ -100,7 +100,7 @@ class PaymentTokenTest extends PaymentTestCase
         $this->gateway->fail = true;
 
         $this->actingAs($booking->user)
-            ->postJson(route('payments.token', $booking))
+            ->postJson(route('payments.token', $booking), ['channel' => 'ewallet'])
             ->assertStatus(502)
             ->assertJson(['message' => 'Layanan pembayaran sedang tidak dapat dihubungi. Silakan coba lagi.']);
 
