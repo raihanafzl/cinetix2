@@ -63,11 +63,7 @@ class BookingHistoryService
      */
     public function effectiveStatus(Booking $booking): BookingStatus
     {
-        if ($booking->status === BookingStatus::Pending && $booking->expires_at?->lessThanOrEqualTo(now())) {
-            return BookingStatus::Expired;
-        }
-
-        return $booking->status;
+        return $booking->effectiveStatus();
     }
 
     /** @return array{label: string, tone: string, note: ?string} */
