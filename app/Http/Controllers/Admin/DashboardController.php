@@ -8,15 +8,17 @@ use App\Models\Cinema;
 use App\Models\Film;
 use App\Models\Showtime;
 use App\Models\Studio;
+use App\Services\TransactionReportService;
 use Illuminate\View\View;
 
 class DashboardController extends Controller
 {
-    public function __invoke(): View
+    public function __invoke(TransactionReportService $reports): View
     {
         $today = now()->toDateString();
 
         return view('admin.dashboard', [
+            'todaySales' => $reports->summary($reports->todayFilters()),
             'stats' => [
                 'Film Sedang Tayang' => Film::where('status', FilmStatus::NowPlaying)->count(),
                 'Film Segera Tayang' => Film::where('status', FilmStatus::Upcoming)->count(),

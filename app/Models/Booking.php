@@ -28,6 +28,19 @@ class Booking extends Model
         ];
     }
 
+    /**
+     * Status yang ditampilkan. Pending yang sudah lewat expires_at dianggap
+     * kedaluwarsa meski scheduler bookings:expire belum sempat menandainya.
+     */
+    public function effectiveStatus(): BookingStatus
+    {
+        if ($this->status === BookingStatus::Pending && $this->expires_at?->lessThanOrEqualTo(now())) {
+            return BookingStatus::Expired;
+        }
+
+        return $this->status;
+    }
+
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);

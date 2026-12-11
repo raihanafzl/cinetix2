@@ -7,6 +7,7 @@
         'admin.cinemas.index' => ['Bioskop', 'admin.cinemas.*'],
         'admin.studios.index' => ['Studio', 'admin.studios.*'],
         'admin.showtimes.index' => ['Jadwal', 'admin.showtimes.*'],
+        'admin.transactions.index' => ['Transaksi', 'admin.transactions.*'],
         'admin.tickets.index' => ['Validasi Tiket', 'admin.tickets.*'],
     ];
 @endphp
