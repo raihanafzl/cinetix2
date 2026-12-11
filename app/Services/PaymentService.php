@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Enums\BookingStatus;
+use App\Enums\PaymentChannel;
 use App\Exceptions\BusinessRuleException;
 use App\Exceptions\InvalidSignatureException;
 use App\Exceptions\PaymentGatewayException;
@@ -30,12 +31,17 @@ class PaymentService
     }
 
     /**
-     * Buat (atau pakai ulang) snap_token untuk booking pending.
+     * Buat (atau pakai ulang) snap_token untuk booking pending dengan metode pilihan user.
+     *
+     * Token dipakai ulang selama metodenya sama. Jika user mengganti metode, dibuat
+     * transaksi Midtrans baru dengan order_id {booking_code}-{n}, karena satu order_id
+     * hanya bisa punya satu transaksi di Midtrans. Notifikasi order lama tetap dikenali
+     * lewat booking_code (lihat resolvePayment()).
      *
      * @throws BusinessRuleException jika booking tidak bisa dibayar
      * @throws PaymentGatewayException jika Midtrans gagal
      */
-    public function createSnapToken(Booking $booking): string
+    public function createSnapToken(Booking $booking, PaymentChannel $channel): string
     {
         $booking = $this->bookings->ensureFresh($booking);
 
@@ -47,18 +53,22 @@ class PaymentService
             });
         }
 
-        return DB::transaction(function () use ($booking) {
+        return DB::transaction(function () use ($booking, $channel) {
             // Kunci agar klik ganda tidak membuat dua transaksi Midtrans.
             $booking = Booking::with(['payment', 'user', 'bookingSeats.seat', 'showtime.film'])
                 ->lockForUpdate()
                 ->findOrFail($booking->id);
 
-            if ($booking->payment?->snap_token) {
-                return $booking->payment->snap_token;
+            $payment = $booking->payment;
+
+            if ($payment?->snap_token && $payment->channel === $channel) {
+                return $payment->snap_token;
             }
 
+            $orderId = $payment ? $this->nextOrderId($booking->booking_code, $payment->midtrans_order_id) : $booking->booking_code;
+
             try {
-                $token = $this->gateway->createToken($this->snapParams($booking));
+                $token = $this->gateway->createToken($this->snapParams($booking, $channel, $orderId));
             } catch (Throwable $e) {
                 Log::error('Midtrans gagal membuat snap token', [
                     'booking_code' => $booking->booking_code,
@@ -71,7 +81,8 @@ class PaymentService
             Payment::updateOrCreate(
                 ['booking_id' => $booking->id],
                 [
-                    'midtrans_order_id' => $booking->booking_code,
+                    'midtrans_order_id' => $orderId,
+                    'channel' => $channel,
                     'snap_token' => $token,
                     'status' => 'pending',
                 ],
@@ -81,11 +92,22 @@ class PaymentService
         });
     }
 
+    /** CTX-AB12CD34 → CTX-AB12CD34-2 → CTX-AB12CD34-3 … */
+    private function nextOrderId(string $bookingCode, ?string $currentOrderId): string
+    {
+        $attempt = preg_match('/^'.preg_quote($bookingCode, '/').'-(\d+)$/', (string) $currentOrderId, $m)
+            ? (int) $m[1] + 1
+            : 2;
+
+        return "{$bookingCode}-{$attempt}";
+    }
+
     /**
-     * Parameter transaksi Snap. order_id = booking_code; expiry mengikuti
-     * sisa waktu hold agar Midtrans tidak menerima pembayaran setelah kursi dilepas.
+     * Parameter transaksi Snap. expiry mengikuti sisa waktu hold agar Midtrans
+     * tidak menerima pembayaran setelah kursi dilepas; enabled_payments membatasi
+     * popup ke metode yang dipilih user.
      */
-    public function snapParams(Booking $booking): array
+    public function snapParams(Booking $booking, PaymentChannel $channel, ?string $orderId = null): array
     {
         $title = Str::limit($booking->showtime->film->title, 30, '');
 
@@ -104,9 +126,10 @@ class PaymentService
 
         return [
             'transaction_details' => [
-                'order_id' => $booking->booking_code,
+                'order_id' => $orderId ?? $booking->booking_code,
                 'gross_amount' => (int) $booking->total_price,
             ],
+            'enabled_payments' => $channel->enabledPayments(),
             'item_details' => $items,
             'customer_details' => [
                 'first_name' => $booking->user->name,
@@ -137,10 +160,12 @@ class PaymentService
     {
         $this->verifySignature($payload);
 
-        $payment = Payment::where('midtrans_order_id', (string) $payload['order_id'])->firstOrFail();
+        $orderId = (string) $payload['order_id'];
+        $payment = $this->resolvePayment($orderId);
 
-        return DB::transaction(function () use ($payment, $payload) {
+        return DB::transaction(function () use ($payment, $payload, $orderId) {
             $booking = Booking::lockForUpdate()->findOrFail($payment->booking_id);
+            $payment->refresh();
 
             if ((int) round((float) $payload['gross_amount']) !== (int) $booking->total_price) {
                 Log::warning('Notifikasi Midtrans: nominal tidak cocok', [
@@ -155,20 +180,41 @@ class PaymentService
             $transactionStatus = (string) ($payload['transaction_status'] ?? '');
             $fraudStatus = (string) ($payload['fraud_status'] ?? '');
 
+            $isPaid = in_array($transactionStatus, self::PAID_STATUSES, true)
+                || ($transactionStatus === 'capture' && $fraudStatus === 'accept');
+            $isFailed = in_array($transactionStatus, self::FAILED_STATUSES, true);
+            $isCurrentOrder = $orderId === $payment->midtrans_order_id;
+
+            if (! $isCurrentOrder && ! $isPaid) {
+                // Order lama (user sudah ganti metode). Kegagalan/kedaluwarsanya tidak
+                // boleh membatalkan booking selama order terbaru masih berjalan.
+                return 'notifikasi order lama, diabaikan';
+            }
+
+            if ($booking->status === BookingStatus::Paid) {
+                if ($isPaid && ! $isCurrentOrder) {
+                    Log::warning('Pembayaran ganda untuk booking yang sudah lunas: perlu refund manual', [
+                        'booking_code' => $booking->booking_code,
+                        'order_id' => $orderId,
+                        'paid_order_id' => $payment->midtrans_order_id,
+                    ]);
+
+                    return 'pembayaran ganda, perlu refund manual';
+                }
+
+                // Idempoten: booking lunas tidak pernah diturunkan statusnya.
+                $payment->update(['status' => $transactionStatus, 'raw_response' => $payload]);
+
+                return 'sudah lunas, diabaikan';
+            }
+
+            // Order lama yang ternyata dibayar: jadikan order inilah yang tercatat.
             $payment->update([
+                'midtrans_order_id' => $orderId,
                 'status' => $transactionStatus,
                 'method' => $payload['payment_type'] ?? $payment->method,
                 'raw_response' => $payload,
             ]);
-
-            $isPaid = in_array($transactionStatus, self::PAID_STATUSES, true)
-                || ($transactionStatus === 'capture' && $fraudStatus === 'accept');
-            $isFailed = in_array($transactionStatus, self::FAILED_STATUSES, true);
-
-            if ($booking->status === BookingStatus::Paid) {
-                // Idempoten: booking lunas tidak pernah diturunkan statusnya.
-                return 'sudah lunas, diabaikan';
-            }
 
             if ($isPaid) {
                 if ($booking->status !== BookingStatus::Pending) {
@@ -196,6 +242,28 @@ class PaymentService
 
             return 'tidak ada perubahan status booking';
         });
+    }
+
+    /**
+     * Cari payment untuk order_id Midtrans: order terbaru (cocok persis), atau order
+     * lama {booking_code}-{n} / {booking_code} yang sudah digantikan.
+     *
+     * @throws ModelNotFoundException
+     */
+    private function resolvePayment(string $orderId): Payment
+    {
+        $payment = Payment::where('midtrans_order_id', $orderId)->first();
+
+        if ($payment) {
+            return $payment;
+        }
+
+        $codes = [$orderId];
+        if (preg_match('/^(.+)-\d+$/', $orderId, $m)) {
+            $codes[] = $m[1];
+        }
+
+        return Payment::whereHas('booking', fn ($q) => $q->whereIn('booking_code', $codes))->firstOrFail();
     }
 
     /**
